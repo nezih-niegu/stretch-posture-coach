@@ -51,7 +51,7 @@ COPY docker/ros-constraints.txt /tmp/pc/
 RUN uv pip install --python /opt/venv/bin/python --index-url https://download.pytorch.org/whl/cpu \
         --constraint /tmp/pc/ros-constraints.txt torch torchvision
 RUN cd /tmp/pc && uv pip install --python /opt/venv/bin/python \
-        -r pyproject.toml --extra postural --extra sim \
+        -r pyproject.toml --extra postural --extra sim --extra usd \
         --constraint ros-constraints.txt \
         pytest
 

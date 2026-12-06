@@ -30,6 +30,8 @@ postural = ["ultralytics>=8.3"]
 sim = ["mujoco==3.2.6"]
 # Gaussian splatting of recorded sessions on the CPU (splat/)
 splat = ["torch>=2.2", "scipy>=1.11", "plyfile>=1.0"]
+# OpenUSD scene export of a session (posture-coach scene export-usd)
+usd = ["usd-core>=24.11"]
 
 [project.scripts]
 posture-coach = "stretch_posture_coach.cli:main"
