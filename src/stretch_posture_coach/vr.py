@@ -39,6 +39,7 @@ import asyncio
 import hmac
 import json
 import logging
+import math
 import secrets
 import ssl
 import struct
@@ -413,7 +414,9 @@ class VRServer:
         self.on_ack = None  # callable(who): a viewer acknowledged the fall alarm
         self.snapshot_provider = None  # callable() -> jpeg bytes | None
         self.on_end_session = None  # callable(who) -> dict
-        self.on_command = None  # callable(msg, who) -> dict: postural / PPAS / language buttons in the headset
+        self.on_command = (
+            None  # callable(msg, who) -> dict: postural / PPAS / language buttons in the headset
+        )
         self.last_report: dict | None = None
         self._aux: list[AuxCamera] = []
         self._aux_started = False
@@ -812,9 +815,15 @@ class VRServer:
                                 self._teleop_gripper = m["gripper"]
                             self._teleop_cmd = TeleopCommand.from_msg(m, time.monotonic())
                     elif m.get("type") == "look":
+                        try:
+                            yaw, pitch = float(m.get("yaw", 0)), float(m.get("pitch", 0))
+                        except (TypeError, ValueError):
+                            continue
+                        if not (math.isfinite(yaw) and math.isfinite(pitch)):
+                            continue  # JSON allows NaN / Infinity: never pass them to the head
                         self._look = {
-                            "yaw": float(m.get("yaw", 0)),
-                            "pitch": float(m.get("pitch", 0)),
+                            "yaw": yaw,
+                            "pitch": pitch,
                             "active": bool(m.get("active")),
                             "t": time.monotonic(),
                         }
@@ -943,7 +952,7 @@ class VRServer:
             while True:
                 try:  # wake up for new frames, and at least 10x/s for map / lidar / overlay updates
                     await asyncio.wait_for(client.event.wait(), 0.1)
-                except TimeoutError:
+                except asyncio.TimeoutError:  # not the builtin TimeoutError before Python 3.11
                     pass
                 client.event.clear()
                 if client.sent.get("state") != self._state:
