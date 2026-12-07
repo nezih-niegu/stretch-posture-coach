@@ -427,6 +427,32 @@ can merge several sessions of one room and render a fly-through video; `scene.pl
 
 See [splat/README.md](splat/README.md) for merging sessions and the options.
 
+### OpenUSD scene of a session
+
+`posture-coach scene export-usd` writes the session as one OpenUSD stage, for usdview, NVIDIA Omniverse / Isaac
+Sim, Blender, or (as `.usdz`) Quick Look on iOS and Apple Vision Pro. Meters, Z up: the same frame as the map.
+
+    uv sync --extra usd
+    uv run posture-coach scene export-usd SESSION           # SESSION/scene/scene.usda
+    uv run posture-coach scene export-usd SESSION --usdz    # one packaged file to share
+    usdview SESSION/scene/scene.usda                        # play the timeline to see the session
+
+| Prim | From | What |
+|---|---|---|
+| `/World/Map/Voxels` | `scene/scene.ply` | coloured voxel map (points, width = voxel size) |
+| `/World/Map/Occupancy` | `scene/occupancy.png` + `.json` | lidar occupied cells as 1 m walls |
+| `/World/Room` | scene graph | room bounds (guide purpose: not rendered) |
+| `/World/Objects/<id>` | scene graph | one box per object: `UsdSemantics` class label (read by Isaac Sim), `semantic:*` attributes, and the graph's relations as USD relationships (`relations:next_to`, `relations:in`, ...) |
+| `/World/Events/<id>` | scene graph | fall checks / alarms where they happened |
+| `/World/Person` | `track.jsonl` | animated torso point; `posture:reba`, `posture:rula`, `posture:label` over time; colour = REBA |
+| `/World/Robot` | `track.jsonl` | Stretch as body-model boxes, animated base pose |
+| `/World/Paths/*` | `track.jsonl` | whole person / robot trajectories |
+| `/World/Analysis/PostureHeat` | `track.jsonl` | mean REBA per floor cell (the report's heat map) |
+
+Time: 10 time codes per second, 0 = the first track sample (`session:start_wall_time` on `/World` has its wall
+clock). Missing inputs are skipped; the voxel map is built first if the session has none (`--build` forces it).
+The voxel map is 5 cm cubes, not a surface mesh, and objects are boxes.
+
 ## Session report on the web
 
 **End session & save report** (button on the live page `:8080`, and on the VR page): closes the current session,

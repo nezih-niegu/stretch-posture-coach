@@ -821,6 +821,36 @@ def scene_build(
     typer.echo(f"Report: {out}")
 
 
+@scene_app.command("export-usd")
+def scene_export_usd(
+    session: str = typer.Argument(None, help="Session folder or name (default: latest)"),
+    out: Path = typer.Option(None, help="Output file (default: <session>/scene/scene.usda, or .usdz)"),
+    usdz: bool = typer.Option(
+        False, "--usdz", help="Write a single packaged .usdz (to share or view on iOS)"
+    ),
+    build: bool = typer.Option(False, "--build", help="(Re)build the scene map first (scene build)"),
+    config: Path = ConfigOpt,
+    sets: list[str] = SetOpt,
+) -> None:
+    """Export the session as an OpenUSD scene: voxel map, lidar walls, objects with labels and relations, the
+    person (posture over time) and the robot, for usdview / Omniverse / Isaac Sim / Blender."""
+    try:
+        import pxr  # noqa: F401
+
+        from .usd_export import export_usd
+    except ImportError:
+        typer.echo("OpenUSD is not installed: uv sync --extra usd   (or pip install usd-core)")
+        raise typer.Exit(1) from None
+    cfg = _cfg(config, sets)
+    sess = _session_path(session, cfg)
+    if build or not (sess / "scene" / "scene.ply").exists():
+        from .scene import build_scene
+
+        build_scene(sess, cfg)
+    res = export_usd(sess, out=out, usdz=usdz)  # voxel size: the session's own config.yaml
+    typer.echo(json.dumps(res, indent=2))
+
+
 @scene_app.command("export-oneslam")
 def scene_export(
     session: str = typer.Argument(None, help="Session folder or name (default: latest)"),
